@@ -1,12 +1,12 @@
 +++
 date = '2026-06-02T00:10:00+08:00'
-lastmod = '2026-09-11T13:20:00+08:00'
+lastmod = '2026-12-02T21:00:00+08:00'
 draft = false
 title = 'FitTracker 开发日志：简洁版'
 author = 'Earth'
 tags = ['FitTracker', '开发日志', '产品构建']
 categories = ['开发记录']
-summary = '这是一份面向普通读者的 FitTracker 简洁开发日志：最近主要推进了 15 屏界面的 1:1 重建、旧页面清理归档，以及自适应与验收口径的修正。'
+summary = '这是一份面向普通读者的 FitTracker 简洁开发日志：从 1.0.0 正式发布，到后端换成自托管、1.1.0 账号与云同步，再到全量模块化重构和可复现的测试链路。'
 math = false
 mermaid = false
 comments = true
@@ -18,48 +18,175 @@ toc = true
 
 ## 当前进度
 
-FitTracker 是一个 HarmonyOS 健身训练记录应用，目标不是只做动作清单，而是把“设定目标 -> 生成计划 -> 执行训练 -> 复盘记录 -> 调整目标”串成一个完整闭环。
+FitTracker 是一个 HarmonyOS + Android 双原生健身训练记录应用，目标不是只做动作清单，而是把“设定目标 -> 生成计划 -> 执行训练 -> 复盘记录 -> 调整目标”串成一个完整闭环。
 
-截至 `2026-09-11`，功能主线已经收口，重心转到了“界面重建”这条新主线上：先把设计导出的 HTML 冻结成唯一视觉规格，再逐屏还原成 ArkUI 页面。
+截至 `2026-12-02`，项目已经越过了“把功能做出来”的阶段：`1.0.0` 在 9 月正式发布，紧接着 `1.1.0` 把后端从华为 AGC 换成自托管 Supabase，登录变成强制前置、同步变成登录后恒定自动。功能之外，这几个月主要在补两件事——工程结构和验证证据。
 
 ```text
 Phase 1 基础训练闭环                100%
 Phase 2 内容与工具化                100%
 Phase 3 回顾与体验修整              100%
 Phase 3.5 收口与恢复能力            100%
-Phase 4 系统化与扩展能力            100%（内部验收包已收口）
+Phase 4 系统化与扩展能力            100%
 视觉主线 · 15 屏 1:1 重建           代码层完成，设备像素验收收敛中
+1.0.0 首个正式版                    已发布（2026-09-13）
+1.1.0 账号与云同步                  功能完成，卡在网站备案
+双端对等（鸿蒙 + Android）          功能主线对齐，口径由 parity 门禁守着
+全量模块化重构                      6 域审计 + 三波重构完成，高风险波评估后不做
 ```
 
 现在最值得关注的是三件事：
 
-- 15 屏是不是都按同一份 HTML 规格还原，而不是每页各写一套
-- 小屏 / 大屏 / 安全区下会不会顶不住
-- 设备像素验收还剩哪些屏没跑完
+- 网站备案什么时候过，官网和商店材料才能继续往下走
+- 双端改动会不会悄悄漂移，尤其是文案、色值和数据口径
+- 剩下的设备像素验收和 3D 动作演示，什么时候能收尾
 
 ## 可以看到的功能
 
-下面几张图来自此前的模拟器回归截图（新一轮 1:1 还原的设备截图还没整理进文章）。为了避免手机长截图在文章里占太大空间，这里继续使用小尺寸展示。
+当前的界面都按同一套深色翡翠绿（Cool Emerald）设计语言走。下面这些是 2026 年 10 月底在 Android 真机（PKB110）上截的当前构建，设置页来自鸿蒙模拟器；点开图片可以放大看细节。
 
-<p>
-  <img src="/images/fittracker/devlog/goal-setup.png" alt="FitTracker 目标设置页" width="120" style="height:auto;">
-</p>
+<style>
+.ft-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:14px 0 26px;}
+.ft-shots figure{margin:0;text-align:center;}
+.ft-shots img{width:100%;border-radius:12px;display:block;border:1px solid rgba(255,255,255,.12);}
+.ft-shots figcaption,.ft-side figcaption{font-size:13px;opacity:.68;margin-top:8px;line-height:1.5;}
+.ft-side{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:26px 0 0;}
+.ft-side figure{margin:0;flex:0 1 190px;text-align:center;}
+.ft-side img{width:100%;border-radius:12px;display:block;border:1px solid rgba(255,255,255,.12);}
+.ft-side .ft-text{flex:1 1 260px;min-width:240px;}
+@media(max-width:640px){.ft-shots{grid-template-columns:repeat(2,1fr);}}
+</style>
 
-目标设置页负责收集训练时长、可用器械和限制肌群，这些信息会直接影响后面的训练计划生成。
+<div class="ft-shots">
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/home.jpg">
+      <img src="/images/fittracker/devlog/2026-11/home.jpg" alt="FitTracker 首页：今日训练与本周节奏">
+    </a>
+    <figcaption>首页 · 今日训练、本周进度与周节奏</figcaption>
+  </figure>
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/training.jpg">
+      <img src="/images/fittracker/devlog/2026-11/training.jpg" alt="FitTracker 训练执行页：动作演示与组记录">
+    </a>
+    <figcaption>训练执行 · 动作演示、组记录与提前结束</figcaption>
+  </figure>
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/plans.jpg">
+      <img src="/images/fittracker/devlog/2026-11/plans.jpg" alt="FitTracker 计划页：当前计划进度与动作清单">
+    </a>
+    <figcaption>计划 · 当前计划进度与每日动作清单</figcaption>
+  </figure>
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/review.jpg">
+      <img src="/images/fittracker/devlog/2026-11/review.jpg" alt="FitTracker 回顾页：周统计、训练节奏与肌肉地图">
+    </a>
+    <figcaption>回顾 · 周月切换、指标卡与可点的肌肉地图</figcaption>
+  </figure>
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/library.jpg">
+      <img src="/images/fittracker/devlog/2026-11/library.jpg" alt="FitTracker 动作库：搜索、肌群筛选与三列网格">
+    </a>
+    <figcaption>动作库 · 搜索、筛选、收藏与三列网格</figcaption>
+  </figure>
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/body.jpg">
+      <img src="/images/fittracker/devlog/2026-11/body.jpg" alt="FitTracker 身体数据页：体重趋势与体成分">
+    </a>
+    <figcaption>身体数据 · 体重趋势、体成分与目标进度</figcaption>
+  </figure>
+</div>
 
-<p>
-  <img src="/images/fittracker/devlog/exercise-detail.jpeg" alt="FitTracker 动作详情页" width="120" style="height:auto;">
-</p>
-
-动作详情页除了展示步骤和提示，也在为后续更完整的内容库和会员能力做准备。
-
-<p>
-  <img src="/images/fittracker/devlog/active-workout.jpeg" alt="FitTracker 训练执行页" width="120" style="height:auto;">
-</p>
-
-训练执行页已经可以把输入压缩到最关键的重量与次数，并自动给出 1RM 参考值。
+<div class="ft-side">
+  <figure>
+    <a class="article-gallery-item" href="/images/fittracker/devlog/2026-11/settings.jpg">
+      <img src="/images/fittracker/devlog/2026-11/settings.jpg" alt="FitTracker 设置页：单位、语言、周开始日与提醒">
+    </a>
+    <figcaption>设置 · 单位、语言、周开始日与提醒</figcaption>
+  </figure>
+  <div class="ft-text">
+    <p style="margin-top:0;">这些页面背后，是最近两个月新长出来的几块能力：</p>
+    <ul>
+      <li><strong>账号与登录</strong>：手机验证码、邮箱密码两条入口，登录之后才进主壳</li>
+      <li><strong>云同步</strong>：登录后整包快照自动同步，本地和云端各有一份 hash，云端较新时下行</li>
+      <li><strong>身体档案</strong>：身高、性别、出生年，加上围度和体成分，一起进身体数据页</li>
+      <li><strong>训练中悬浮入口</strong>：暂时退出训练页后，底栏上方会留一个计时胶囊，点一下回去继续</li>
+      <li><strong>计划组</strong>：计划列表可以换方案，详细页直接列动作与组次</li>
+    </ul>
+    <p>Android 和鸿蒙两端的主线功能保持一致，差别主要在系统适配；跨端的文案、色值和数据口径由 parity 校验守着，不靠人记。</p>
+  </div>
+</div>
 
 ## 最近做了什么
+
+### 2026-11-28：编译器的脾气，也得写进纪律
+
+这一轮修的是一个很典型的 HarmonyOS 坑：ArkTS 不允许 interface 里出现函数类型，编译直接报 `arkts-no-call-signatures`。
+
+代码逻辑本身没有问题，门禁也是全绿的——因为门禁检查的是依赖方向、色值、页面注册这些“人能想到的规则”，管不到语言子集的限制。最后把函数类型从 interface 改成 `type` 别名，一次修掉 3 处，编译才真正过。
+
+换成普通话讲：**静态检查通过不等于能编译**。这条后来被明确成口径——涉及鸿蒙的改动，本地必须自己编译出结果，不能拿门禁绿当交付凭证。
+
+### 2026-11-15：把“文件太大了”变成一条可检测的规则
+
+之前判断一个文件该不该拆，靠的是 review 时的感觉。这一轮把它变成了门禁 `AR-05`：单个 `.ets` 文件超过 1300 行就红。
+
+然后按这条线拆了 5 个大文件，共同做法都是“主壳 + 区块组件”，页面负责编排，区块负责渲染：
+
+| 文件 | 拆分前 | 拆分后 |
+|---|---|---|
+| `ReviewContent` | 2660 行 | 主壳 1192 行 + 六个区块组件 |
+| `ActiveContent` | 1902 行 | 主壳 1225 行 + 计时条 / 动作卡 / 组录入 |
+| `BodyDataContent` | 1408 行 | 主壳 1175 行 + 三个面板 |
+| `ExerciseLibraryPage` | 1256 行 | 页面 860 行 + 列表 / 筛选 / 搜索 |
+| `ProfileEditContent` | 1156 行 | 主壳 928 行 + 四个区块 |
+
+同一天还做了一件更底层的事：训练会话的存储模型统一。旧结构是嵌套的 `exercises[].sets[]`，新结构是扁平的 `sets[]`。迁移没有走“一刀切”，而是分三步：先读双形状，再做一次性迁移，最后把旧形状投影出来保证老数据还看得见。
+
+顺带删掉了 `ExerciseService` 这个死代码——动作库之前有两套数据来源，删完只剩一条真实管线，测试契约也跟着改成锁真实管线，而不是锁一个没人用的壳。
+
+### 2026-11-05 ~ 11-11：先给全仓做一次体检，再决定拆哪儿
+
+这轮是“全量模块化重构”的第一阶段：不先改代码，先出审计台账。六个域（鸿蒙 / Android / 官网 / 契约 / 服务端 / 工具链）一共写了 1192 行、426 个 `file:line` 锚点，每一条越界都能指到具体文件和行号。
+
+体检最有价值的发现不是“哪里乱”，而是“哪里没人守”：`shared/` 反向依赖 `app/` 有 7 行、7 个文件，此前完全没有门禁覆盖。也就是说，这条依赖方向可以悄悄变坏很久，而没人会收到红灯。
+
+后续按台账排期做了三波：
+
+- **Wave 1 纯搬迁**：`AppRoutes` 下沉到 `common/`，消除 `shared → app` 反向依赖；`SeedPlanRules` 迁出 `mock/`，并删掉基线里的陈旧条目
+- **Wave 2 色值收敛**：7 处内联色值收进 `PrototypeTokens`，基线从 37 降到 30；同时新增三条护栏——色值基线只缩不增、`build-profile.json5` 哈希门、`AR-04` 依赖方向门禁
+- **Wave 3 高风险重构**：评估后**不做**。理由是收益不足以抵消同时改多端的风险
+
+这波还修了一处“文档和实现对不上”的问题：云信封文档写的是 5 个字段，实现早就是 11 个。处理方式不是改代码迁就文档，而是把文档补齐，并明确这种向后兼容的补充不升 schema 版本。另外给 `avatarTint` 加了双端对等校验——5 个具名键 × 3 个状态共 15 个色值逐键比对，改一端必红。
+
+官网那周也出了个很值得记的事故：一次“死类清理”把 `:root` 的令牌定义块整段删了，导致 34 个 CSS 变量失效。圆角、过渡、间距全部静默回退到初始值，但页面不报错、构建不报错，一直到真正上线才暴露。修完之后补了一条 CSS 变量完整性检查进 CI——**这类“不报错的坏”只能靠门禁抓**。
+
+### 2026-11-01 ~ 11-07：让“测过了”有现场可查
+
+这段时间的重点是验证链路，而不是新功能。
+
+鸿蒙侧打通了模拟器测试链路：起模拟器（实测 81 秒）→ 安装签名 HAP → 判读当前应用 → 截图，整体交给一个 `device-smoke` 脚本。脚本的口径改成了三态：没有设备就明确输出 `SKIP`，动作执行失败必须 `FAIL`——不允许“没跑”和“跑过了”看起来一样。
+
+release 交付也做了一轮实测：debug HAP 约 45 MB、release 约 42.5 MB，安装成功说明签名确实生效而不是被跳过，应用内启动后首页正常渲染。`ohosTest` 全量 398 例一开始是 397 过、1 红，红的那条是英文写法 `Push-Up` 解析不到动作，补上别名后 398/398。
+
+Android 侧在 PKB110 真机上补跑了单测：718 例、0 失败；顺手把系统字号调到 2.0 做了一次大字号冒烟，标题实测宽度约为基准的 1.31 倍，正好落在 1.3 的钳制值上，没有被截断。
+
+内容侧则是一段“工具会骗人”的经历：3D 动作演示 GIF 一开始用自写 LZW 编码，单测能过、文件也能生成，但在 GDI+ 和 Chrome 里解出来是错的画面——解码器不报错，只是画错。换成 `gifenc` 也一样，最后改用 ffmpeg 编码，三个解码器（含应用内素材同源）全部正常。结论写进了测试：不再拿“我们自己的解码器能读”当正确性证明，改用外部 oracle 断言。
+
+### 2026-10-28 ~ 10-31：定位改了，后端也换了
+
+`1.1.0` 最重要的事不是加了功能，而是**推翻了自己上一版的定位**。
+
+`1.0.0` 的定位是“本地优先的健身记录工具，不发起网络请求”。到 `1.1.0`，后端从华为 AGC 换成自托管的 Supabase，登录成为进入应用的前置条件，同步从“可选开关”变成“登录后恒定自动”。README、隐私政策、跨端契约文档全部跟着重写，“本地优先 / 云端可选”这类表述从全仓撤下。
+
+这件事对外看是“换了个后端”，对内其实是一次产品边界的重画：账号体系、整包快照同步、云端较新时下行、冲突时以云端为准，这些都得有明确的失败路径，否则用户的数据就在两套状态之间漂。
+
+官网也在同一周从零依赖静态页迁到了 React + Vite，产品叙事重做成“训练闭环 + 肌群 + 成长”三段，用户旅程做成 7 站可点击的时间轴。做官网的过程中又验证了一次前文的结论：视觉问题多半不是“没写对”，而是“某个令牌被删了但没人发现”。
+
+### 2026-09-13：1.0.0 发布
+
+首个正式版本在这一天发出去：目标设定 → 计划生成 → 训练执行 → 回顾复盘的主闭环跑通，20 个页面按原型 1:1 重建，动作库、身体数据、本地备份与恢复都在。
+
+当时写的定位是“所有数据只保存在本机”。两个月后这一定位就被推翻了——所以这篇日志把它如实记下来，而不是悄悄改掉。产品会改主意，日志该留下改主意的痕迹。
 
 ### 2026-09-11：把 HarmonyOS 官方工具链接进项目
 
@@ -184,19 +311,37 @@ static readonly TAB_PILL: ShadowConfig = {
 static readonly DURATION_PROGRESS: number = 350
 ```
 
+后来还多了一条编译口径：ArkTS 不接受 interface 里的函数类型，只能用 `type` 别名。
+
+```arkts
+// 会被 arkts-no-call-signatures 拦住
+export interface OnSelect {
+  (id: string): void
+}
+
+// 改成 type 别名才通过
+export type OnSelect = (id: string) => void
+```
+
+（上面的 interface 写法只用于说明问题，实际代码里没有留下它。）
+
 ## 项目现在到了哪里
 
-如果把前几轮进展连起来看，FitTracker 现在已经过了“补功能”的阶段，在做的是“把设计稿变成真机上的页面”：
+如果把前几轮进展连起来看，FitTracker 现在有三条并行的线：
 
-- 视觉有了唯一事实源：设计导出的 HTML 被冻结进仓库，页面变成“对着规格抄”，而不是凭手感调
-- 改动可以并行：一屏一个归属，互不重叠，最后统一编译验收
-- 验收不再靠“看起来差不多”：有并排图、热力图和写明的达标口径，也承认了哪些指标做不到
+- **产品线**：`1.0.0` 发出去了，`1.1.0` 把账号、云同步、身体档案接上，主闭环不再只是“本地记一记”
+- **工程线**：全量模块化审计 + 三波重构、双端对等校验、编译与门禁分家的教训，都落成了可执行的规则，而不是文档里的愿望
+- **交付线**：签名构建、安装启动、真机与模拟器冒烟都有现场证据；真正的卡点是网站备案和商店材料
+
+还有一个一直没变的原则：能自动检查的就不靠自觉。文件行数、依赖方向、色值基线、令牌完整性、双端字面值，这些以前靠 review 记住的东西，现在都变成了红灯。
 
 还没做完的是设备侧的逐屏验收：15 屏的代码层已经按规格还原，但只有欢迎页和首页跑过完整对比，其余屏还在收敛。
 
 ## 下一步
 
+- 等网站备案通过，恢复官网并继续商店 / 软著材料
 - 逐屏跑设备截图对比，把 15 屏的像素验收补完
+- 3D 动作演示风格拍板后，批量扩充到 101 个动作
 - 补 320 / 360 / 430vp 的小屏大屏冒烟（目前只能做静态审计 + 真机抽测）
 - 设计侧 HTML 更新时，走“比对 -> 回写规格 -> 只回归受影响屏”的流程
 - 把这一轮还原的设备截图整理进这篇文章
