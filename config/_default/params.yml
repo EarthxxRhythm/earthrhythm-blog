@@ -76,3 +76,9 @@ busuanzi:
   site_uv: false
   site_pv: false
   page_pv: false
+
+font:
+  enable: true
+  article:
+    - Mulish
+    - Noto Sans SC
