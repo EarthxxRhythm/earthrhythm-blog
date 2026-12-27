@@ -6,6 +6,7 @@ author = 'Earth'
 tags = ['经济学', '信息不对称']
 categories = ['冷知识']
 summary = '质量不可见时，买家只能按平均出价，好货退出、平均再降——逆向选择如何让诚实交易无法成立，而信号又如何破解它。'
+cover = 'images/covers/lemon-market.svg'
 math = false
 mermaid = false
 comments = true

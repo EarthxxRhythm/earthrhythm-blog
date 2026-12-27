@@ -6,6 +6,7 @@ author = 'Earth'
 tags = ['认知科学', '心理学']
 categories = ['冷知识']
 summary = '天天用一个东西，不等于懂它怎么工作。熟悉感、标签和随时能查到的答案，会让人系统性地高估自己对机制的理解深度。'
+cover = 'images/covers/illusion-of-explanatory-depth.svg'
 math = false
 mermaid = false
 comments = true
