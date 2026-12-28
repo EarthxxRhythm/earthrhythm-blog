@@ -1,7 +1,7 @@
 +++
 date = '2026-12-29T01:19:15+08:00'
 draft = false
-title = '《正常人》：说不出口的爱'
+title = '《正常人》：爱无法被翻译'
 author = 'Earth'
 tags = ['心理学', '亲密关系', '影视']
 categories = ['冷知识']
